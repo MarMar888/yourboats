@@ -1,7 +1,13 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { createTeamAccount, setTeamMemberPassword, updateTeamMember } from './team-actions'
+import {
+  createTeamAccount,
+  sendTeamMemberResetLink,
+  setTeamMemberPassword,
+  updateTeamMember,
+  updateTeamMemberEmail,
+} from './team-actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -220,6 +226,85 @@ function SetPasswordForm({ userId, name }: { userId: string; name: string }) {
   )
 }
 
+// ── Login email form (per user) ───────────────────────────────────────────────
+
+function LoginEmailForm({ member, onUpdate }: { member: TeamMember; onUpdate: () => void }) {
+  const [email, setEmail] = useState(member.email)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState(false)
+  const [pending, startTransition] = useTransition()
+
+  const dirty = email.trim().toLowerCase() !== member.email
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setSuccess(false)
+    startTransition(async () => {
+      const result = await updateTeamMemberEmail(member.id, email)
+      if (result.error) {
+        setError(result.error)
+      } else {
+        setSuccess(true)
+        onUpdate()
+      }
+    })
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <Input
+          type="email"
+          value={email}
+          onChange={(e) => { setEmail(e.target.value); setSuccess(false); setError('') }}
+          required
+          disabled={pending}
+          autoComplete="off"
+          spellCheck={false}
+          className="h-8 text-sm"
+          aria-label={`Login email for ${member.displayName}`}
+        />
+        <Button type="submit" size="sm" variant="outline" disabled={pending || !dirty} className="h-8 shrink-0">
+          {pending ? 'Saving…' : 'Save'}
+        </Button>
+      </div>
+      {success && !dirty && (
+        <p className="text-xs text-green-700">✓ Updated. They sign in with this email from now on.</p>
+      )}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </form>
+  )
+}
+
+// ── Email reset link button (per user) ────────────────────────────────────────
+
+function SendResetLinkButton({ member }: { member: TeamMember }) {
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [pending, startTransition] = useTransition()
+
+  function handleClick() {
+    setMessage('')
+    setError('')
+    startTransition(async () => {
+      const result = await sendTeamMemberResetLink(member.id)
+      if (result.error) setError(result.error)
+      else setMessage(`✓ Reset link sent to ${result.sentTo}`)
+    })
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" size="sm" variant="outline" className="h-8" onClick={handleClick} disabled={pending}>
+        {pending ? 'Sending…' : 'Email reset link'}
+      </Button>
+      {message && <span className="text-xs text-green-700">{message}</span>}
+      {error && <span className="text-xs text-destructive">{error}</span>}
+    </div>
+  )
+}
+
 // ── Role / status editor (inline) ─────────────────────────────────────────────
 
 function RoleEditor({ member, onUpdate }: { member: TeamMember; onUpdate: () => void }) {
@@ -347,8 +432,16 @@ export function TeamAccountsPanel({ members }: TeamAccountsPanelProps) {
                     <RoleEditor member={m} onUpdate={refresh} />
                   </div>
                   <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-2">Login email</p>
+                    <LoginEmailForm member={m} onUpdate={refresh} />
+                  </div>
+                  <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2">Set password</p>
                     <SetPasswordForm userId={m.id} name={m.displayName} />
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-2">Or let them choose their own</p>
+                    <SendResetLinkButton member={m} />
                   </div>
                 </div>
               )}
