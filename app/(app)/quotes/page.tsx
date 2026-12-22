@@ -1,4 +1,5 @@
 import { asc, desc } from 'drizzle-orm'
+import { APP_URL } from '@/lib/app-url'
 import { redirect } from 'next/navigation'
 import { db } from '@/lib/db'
 import { boatModels, quoteAddons, quoteRequests, quoteServices } from '@/lib/db/schema'
@@ -18,8 +19,6 @@ export default async function QuotesPage() {
     db.select().from(boatModels).orderBy(asc(boatModels.make), asc(boatModels.model)),
   ])
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.squeakycleanboats.com'
-
   return (
     <div>
       <div className="mb-6">
@@ -34,7 +33,7 @@ export default async function QuotesPage() {
         services={services}
         addons={addons}
         boatModels={boats}
-        quoteUrl={`${appUrl}/quote`}
+        quoteUrl={`${APP_URL}/quote`}
       />
     </div>
   )

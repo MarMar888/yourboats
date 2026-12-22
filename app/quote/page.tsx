@@ -1,4 +1,5 @@
 import { ShieldCheck } from 'lucide-react'
+import { APP_URL } from '@/lib/app-url'
 import { getQuoteCatalog } from '@/lib/quote/catalog'
 import { QuoteWizard } from './quote-wizard'
 
@@ -11,7 +12,6 @@ export const metadata = {
 
 export default async function QuotePage() {
   const catalog = await getQuoteCatalog()
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.squeakycleanboats.com'
 
   return (
     <div className="min-h-svh bg-gradient-to-b from-accent/40 to-background">
@@ -27,7 +27,7 @@ export default async function QuotePage() {
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Get your boat cleaning quote</h1>
         </div>
 
-        <QuoteWizard services={catalog.services} addons={catalog.addons} appUrl={appUrl} />
+        <QuoteWizard services={catalog.services} addons={catalog.addons} appUrl={APP_URL} />
 
         <div className="mx-auto mt-8 flex max-w-2xl items-center justify-center gap-2 text-xs text-muted-foreground">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
