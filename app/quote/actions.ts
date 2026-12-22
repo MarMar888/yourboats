@@ -1,6 +1,7 @@
 'use server'
 
 import { headers } from 'next/headers'
+import { APP_URL } from '@/lib/app-url'
 import { Resend } from 'resend'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -26,10 +27,6 @@ function isPlausiblePhone(value: string): boolean {
   if (!PHONE_RE.test(value)) return false
   const digitCount = (value.match(/\d/g) ?? []).length
   return digitCount >= 7 && digitCount <= 15
-}
-
-function appUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.squeakycleanboats.com'
 }
 
 async function clientIp(): Promise<string> {
@@ -184,7 +181,7 @@ export async function submitQuoteRequest(formData: FormData): Promise<SubmitQuot
     // Analytics must never block a submission.
   }
 
-  const photoUploadUrl = `${appUrl()}/quote/photos/${row.id}`
+  const photoUploadUrl = `${APP_URL}/quote/photos/${row.id}`
   const boatType = getBoatType(boatTypeKey)
   const timingLine =
     preferredStartDate || preferredEndDate

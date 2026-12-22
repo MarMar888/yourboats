@@ -1,6 +1,7 @@
 'use server'
 
 import { db } from '@/lib/db'
+import { APP_URL } from '@/lib/app-url'
 import { complaints, customers } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
@@ -69,7 +70,7 @@ export async function logComplaint(formData: FormData): Promise<LogComplaintResu
           `Description: ${description}`,
           `Service ID: ${serviceId}`,
           ``,
-          `View all complaints: ${process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.squeakycleanboats.com'}/complaints`,
+          `View all complaints: ${APP_URL}/complaints`,
         ].join('\n'),
       })
     } catch (emailErr) {
