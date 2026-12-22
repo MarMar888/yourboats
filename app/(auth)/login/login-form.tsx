@@ -4,7 +4,7 @@ import { useState, useTransition, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { resolveLogin, login } from './actions'
+import { resolveLogin, login, requestPasswordReset } from './actions'
 import { verifyClientOtp } from './client-actions'
 
 type Step = 'email' | 'password' | 'otp'
@@ -17,6 +17,7 @@ export function LoginForm() {
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const [isSendingReset, setIsSendingReset] = useState(false)
 
   function submitEmail(e: FormEvent) {
     e.preventDefault()
@@ -39,6 +40,22 @@ export function LoginForm() {
       const result = await login(email, password)
       if (result?.error) setError(result.error)
       // On success the action redirects server-side.
+    })
+  }
+
+  function forgotPassword() {
+    setError(null)
+    setNotice(null)
+    setIsSendingReset(true)
+    startTransition(async () => {
+      try {
+        const { message } = await requestPasswordReset(email)
+        setNotice(message)
+      } catch {
+        setError('Could not send the reset link. Try again.')
+      } finally {
+        setIsSendingReset(false)
+      }
     })
   }
 
@@ -107,9 +124,18 @@ export function LoginForm() {
             {error}
           </p>
         )}
+        {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
         <Button type="submit" className="w-full" disabled={isPending || !password}>
-          {isPending ? 'Signing in…' : 'Sign in'}
+          {isPending && !isSendingReset ? 'Signing in…' : 'Sign in'}
         </Button>
+        <button
+          type="button"
+          className="w-full text-center text-xs text-muted-foreground underline-offset-4 hover:underline disabled:opacity-50"
+          onClick={forgotPassword}
+          disabled={isPending}
+        >
+          {isSendingReset ? 'Sending reset link…' : 'Forgot password?'}
+        </button>
         <button
           type="button"
           className="w-full text-center text-xs text-muted-foreground underline-offset-4 hover:underline"

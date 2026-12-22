@@ -1,5 +1,6 @@
 'use server'
 
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { eq, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth/server'
@@ -77,6 +78,33 @@ export async function login(email: string, password: string): Promise<{ error?: 
   }
 
   redirect('/dashboard')
+}
+
+const RESET_REQUESTED = 'If that email has a staff account, we sent a link to reset your password. It expires soon, so use it right away.'
+
+// Emails a reset link that lands on /reset-password. Same response whether or
+// not the email matched, so it can't be used to probe for accounts.
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  const normalized = email.trim().toLowerCase()
+  if (!normalized) return { message: RESET_REQUESTED }
+
+  // Neon Auth needs an absolute URL back to this deployment; it rejects any
+  // redirect whose origin isn't on its trusted-domains list.
+  const h = await headers()
+  const host = h.get('x-forwarded-host') ?? h.get('host')
+  const origin = h.get('origin') ?? (host ? `${h.get('x-forwarded-proto') ?? 'https'}://${host}` : null)
+
+  if (origin) {
+    const { error } = await auth.requestPasswordReset({
+      email: normalized,
+      redirectTo: `${origin}/reset-password`,
+    })
+    if (error) {
+      await log({ action: 'password_reset_request_failed', entityType: 'user', error: error.message ?? 'unknown' })
+    }
+  }
+
+  return { message: RESET_REQUESTED }
 }
 
 export async function loginWithMagicLink(formData: FormData) {
